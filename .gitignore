@@ -11,3 +11,4 @@ venv/
 .vscode/
 *.log
 .DS_Store
+repo_info.txt
