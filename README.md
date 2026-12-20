@@ -1,20 +1,21 @@
 # portfree
 
-"Address already in use" hatası alınca hangi sürecin portu tuttuğunu
-bulup (ve istenirse kapattırıp) işlemi tek komutla halletmek için yazıldı.
+A small tool for when something tells you "address already in use":
+find out which process is holding a TCP port and, if you want, kill it.
 
-Bağımlılık yok. Sadece standart kütüphane + işletim sisteminin kendi
-araçları (netstat/tasklist, lsof). Tek dosya, kopyala çalıştır.
+No dependencies. Just the standard library plus whatever the OS already
+provides (netstat/tasklist on Windows, lsof elsewhere). Single file,
+copy it anywhere and run it.
 
-## kullanım
+## usage
 
-    python portfree.py              # tüm dinlenen tcp portlarını listele
-    python portfree.py 8080         # 8080'i kim tutuyor?
-    python portfree.py 8080 -k      # tutan süreci kapat (onaylı)
-    python portfree.py 8080 -k -y   # onay sorma, direkt kapat
-    python portfree.py 8080 --json  # betiklerde kullanmak için json çıktı
+    python portfree.py              # list every listening tcp port
+    python portfree.py 8080         # who is holding 8080?
+    python portfree.py 8080 -k      # kill it (asks for confirmation)
+    python portfree.py 8080 -k -y   # don't ask, just do it
+    python portfree.py 8080 --json  # json output for scripts
 
-tüm portları listeleme:
+listing everything:
 
     > python portfree.py
     PORT   PID     PROCESS              ADDRESS
@@ -23,7 +24,7 @@ tüm portları listeleme:
     3000   19384   node.exe             127.0.0.1:3000
     5173   8116    python.exe           *:5173
 
-port sorgulama ve kapatma:
+querying a port and freeing it:
 
     > python portfree.py 3000 -k
     Port 3000 is used by PID 19384 (node.exe) on 127.0.0.1:3000
@@ -31,23 +32,24 @@ port sorgulama ve kapatma:
     [ok ] node.exe - terminated pid 19384
     Port 3000 is free now.
 
-## nasıl çalışıyor
+## how it works
 
-- windows: `netstat -ano -p tcp` ile dinleyen soketler, `tasklist` ile
-  pid→isim eşlemesi. Kapatma `taskkill /F`.
-- linux/macos: `lsof -nP -iTCP -sTCP:LISTEN`. Kapatma SIGTERM, süreç
-  0.4 sn içinde ölmezse SIGKILL.
+- windows: `netstat -ano -p tcp` for the listening sockets, `tasklist`
+  for the pid-to-name mapping. killing is done with `taskkill /F`.
+- linux/macos: `lsof -nP -iTCP -sTCP:LISTEN`. killing sends SIGTERM and
+  escalates to SIGKILL if the process is still alive after 0.4s.
 
-"LISTENING" gibi yerelle değişebilen metinlere güvenmek yerine yabancı
-adreste port 0 olan soketleri dinleyici sayıyor, bu yüzden farklı dil/
-bölge ayarlı makinelerde de doğru sonuç veriyor.
+instead of matching the "LISTENING" text (which gets localized on some
+systems), it treats any socket whose foreign address has port 0 as a
+listener, so it works the same regardless of language/locale settings.
 
-## notlar
+## notes
 
-- başka bir kullanıcının sürecini kapatamazsan izin hatası verir;
-  windows'ta yönetici olarak çalıştırmak gerekebilir.
-- `-k` her zaman önce onay ister; `-y` sadece emin olduğunda kullan.
+- it cannot kill a process owned by another user; on Windows you may
+  need to run it as administrator.
+- `-k` always asks for confirmation first. only use `-y` if you are
+  sure about what is running on that port.
 
-## lisans
+## license
 
 MIT
